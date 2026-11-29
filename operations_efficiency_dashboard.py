@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+from tempfile import NamedTemporaryFile
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -116,6 +118,7 @@ def summarize(frame: pd.DataFrame, group_by: str = "Machine") -> pd.DataFrame:
 
 def save_chart(summary: pd.DataFrame, path: Path, metric: str, label: str) -> None:
     fig, ax = plt.subplots(figsize=(8, 4.5))
+    temporary = None
     try:
         ax.bar(summary["Machine"], summary[metric])
         ax.set_ylabel(label)
@@ -123,9 +126,16 @@ def save_chart(summary: pd.DataFrame, path: Path, metric: str, label: str) -> No
         ax.set_title(label + " by machine")
         ax.grid(axis="y", alpha=0.25)
         fig.tight_layout()
-        fig.savefig(path, dpi=140)
+        with NamedTemporaryFile(dir=path.parent, prefix=".chart-", suffix=path.suffix or ".png", delete=False) as target:
+            temporary = Path(target.name)
+        fig.savefig(temporary, dpi=140)
+        os.replace(temporary, path)
     finally:
-        plt.close(fig)
+        try:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        finally:
+            plt.close(fig)
 
 
 def make_html(summary: pd.DataFrame, *, synthetic: bool, start: str, end: str) -> str:
