@@ -72,6 +72,8 @@ def generate_data(*, seed: int = 0, days: int = 90) -> pd.DataFrame:
 
 def validate_data(frame: pd.DataFrame) -> pd.DataFrame:
     """Validate schema, data integrity and spreadsheet-safe machine identifiers."""
+    if frame.columns.has_duplicates:
+        raise ValueError("Input contains duplicate column names")
     missing = [name for name in REQUIRED if name not in frame.columns]
     if missing:
         raise ValueError(f"Missing required columns: {', '.join(missing)}")

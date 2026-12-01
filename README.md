@@ -82,3 +82,5 @@ GitHub Actions runs tests and generates a smoke-test report on Ubuntu and Window
 MIT. The original repository README stated an MIT license, but the repository has no `LICENSE` file yet; verify license ownership before distributing third-party contributions.
 
 The report checks now exercise sparse CSV input, calendar coverage, and chart replacement together. Coverage describes the days between the first and last selected records, not scheduled operating days. Each chart is replaced only after rendering succeeds. A failed report refresh can still leave some CSV files updated; the whole report folder is not a single transaction.
+
+Calling validate_data directly with a DataFrame now rejects duplicate column names before processing values, matching the CSV import checks. Tests cover each required column and verify that rejected input is not modified.
