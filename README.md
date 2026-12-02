@@ -84,3 +84,5 @@ MIT. The original repository README stated an MIT license, but the repository ha
 The report checks now exercise sparse CSV input, calendar coverage, and chart replacement together. Coverage describes the days between the first and last selected records, not scheduled operating days. Each chart is replaced only after rendering succeeds. A failed report refresh can still leave some CSV files updated; the whole report folder is not a single transaction.
 
 Calling validate_data directly with a DataFrame now rejects duplicate column names before processing values, matching the CSV import checks. Tests cover each required column and verify that rejected input is not modified.
+
+Direct DataFrame input rejects complex values in all three count columns, including complex values with a zero imaginary part. Counts must be real whole numbers. Tests verify a clear error and that rejected input remains unchanged.
