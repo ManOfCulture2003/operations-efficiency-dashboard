@@ -86,3 +86,5 @@ The report checks now exercise sparse CSV input, calendar coverage, and chart re
 Calling validate_data directly with a DataFrame now rejects duplicate column names before processing values, matching the CSV import checks. Tests cover each required column and verify that rejected input is not modified.
 
 Direct DataFrame input rejects complex values in all three count columns, including complex values with a zero imaginary part. Counts must be real whole numbers. Tests verify a clear error and that rejected input remains unchanged.
+
+Use `--machine Machine_A` to report on one exact, case-sensitive machine identifier. It works with `--start` and `--end`, and applies to records, both KPI exports, charts, HTML, and coverage. Omit it to include all machines. Invalid or unmatched filters stop before output files are changed. Example: `python operations_efficiency_dashboard.py --input data.csv --machine Machine_A --start 2026-01-01 --output-dir reports-machine-a`.

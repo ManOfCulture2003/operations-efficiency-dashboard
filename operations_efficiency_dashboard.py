@@ -192,7 +192,7 @@ body{{font:16px system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0
 </style></head><body><header><h1>Operations Efficiency Report</h1><p>{escape(start)} through {escape(end)} · Inclusive</p></header><p class="note">{escape(source)}</p><h2>Machine KPIs</h2><div class="scroll"><table><thead><tr><th>Machine</th><th>Operations</th><th>Delayed operations</th><th>Delay minutes</th><th>Delayed (%)</th><th>Minutes / operation</th><th>Recorded days</th><th>Unrecorded days</th></tr></thead><tbody>{rows}</tbody></table></div><h2>Delay incidence</h2><img src="delay_incidence.png" alt="Bar chart of percent of operations delayed by machine"><h2>Delay duration</h2><img src="delay_minutes_per_operation.png" alt="Bar chart of delay minutes per operation by machine"><footer>Coverage counts calendar days between the first and last selected records. Unrecorded days are not proof of downtime; weekends and non-operating days may have no records. Missing days are not filled with zeroes.<br>Delayed (%) = 100 × delayed operations / total operations. Minutes / operation = total delay minutes / total operations. These are different KPIs; neither is a causal explanation.</footer></body></html>"""
 
 
-def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, days: int = 90, start: str | None = None, end: str | None = None) -> dict[str, Path]:
+def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, days: int = 90, start: str | None = None, end: str | None = None, machine: str | None = None) -> dict[str, Path]:
     synthetic = input_path is None
     if synthetic:
         raw = generate_data(seed=seed, days=days)
@@ -202,6 +202,12 @@ def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, da
             raise ValueError(f"Input CSV exceeds the {MAX_CSV_BYTES // (1024 * 1024)} MiB file-size limit")
         raw = read_csv_snapshot(input_path)
     frame = filter_dates(validate_data(raw), start=start, end=end)
+    if machine is not None:
+        if not isinstance(machine, str) or not MACHINE_PATTERN.fullmatch(machine):
+            raise ValueError("Machine filter must be a valid machine identifier")
+        frame = frame.loc[frame["Machine"] == machine].copy()
+        if frame.empty:
+            raise ValueError("No records match the requested machine in this date range")
     by_machine = summarize(frame)
     by_day = summarize(frame, group_by="Date")
     paths = {name: output_dir / name for name in (
@@ -230,9 +236,10 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=90)
     parser.add_argument("--start", help="Inclusive YYYY-MM-DD date filter")
     parser.add_argument("--end", help="Inclusive YYYY-MM-DD date filter")
+    parser.add_argument("--machine", help="Exact machine identifier to include; omit to include all machines")
     args = parser.parse_args()
     try:
-        files = build_report(input_path=args.input, output_dir=args.output_dir, seed=args.seed, days=args.days, start=args.start, end=args.end)
+        files = build_report(input_path=args.input, output_dir=args.output_dir, seed=args.seed, days=args.days, start=args.start, end=args.end, machine=args.machine)
     except (ValueError, OSError, pd.errors.ParserError) as exc:
         parser.error(str(exc))
     print("Created local report:", files["report.html"])
