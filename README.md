@@ -44,6 +44,7 @@ Required columns (one record per date and machine):
 - `DelayedOperations`: whole number between 0 and `Operations`.
 - `DelayMinutes`: nonnegative whole minutes; must be zero if `DelayedOperations` is zero.
 - Limits: 100,000 records and 20 MiB per input CSV. Oversized files are rejected before parsing; no report is written. CSV contents are processed locally and not sent anywhere.
+- Supply plain UTF-8 CSV (with or without a BOM), not compressed files. Header validation and parsing use the same bounded snapshot. Duplicate headers, malformed quoting, and rows with extra or missing cells are rejected. Blank lines and properly quoted commas are supported. Machine names such as `NA` and `NULL` stay literal names; empty required values still fail validation. The CSV parser also enforces its field-size safety limit.
 
 ### KPI definitions
 
@@ -79,3 +80,11 @@ GitHub Actions runs tests and generates a smoke-test report on Ubuntu and Window
 ## License
 
 MIT. The original repository README stated an MIT license, but the repository has no `LICENSE` file yet; verify license ownership before distributing third-party contributions.
+
+The report checks now exercise sparse CSV input, calendar coverage, and chart replacement together. Coverage describes the days between the first and last selected records, not scheduled operating days. Each chart is replaced only after rendering succeeds. A failed report refresh can still leave some CSV files updated; the whole report folder is not a single transaction.
+
+Calling validate_data directly with a DataFrame now rejects duplicate column names before processing values, matching the CSV import checks. Tests cover each required column and verify that rejected input is not modified.
+
+Direct DataFrame input rejects complex values in all three count columns, including complex values with a zero imaginary part. Counts must be real whole numbers. Tests verify a clear error and that rejected input remains unchanged.
+
+Use `--machine Machine_A` to report on one exact, case-sensitive machine identifier. It works with `--start` and `--end`, and applies to records, both KPI exports, charts, HTML, and coverage. Omit it to include all machines. Invalid or unmatched filters stop before output files are changed. Example: `python operations_efficiency_dashboard.py --input data.csv --machine Machine_A --start 2026-01-01 --output-dir reports-machine-a`.
