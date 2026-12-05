@@ -182,6 +182,16 @@ def save_chart(summary: pd.DataFrame, path: Path, metric: str, label: str) -> No
 
 
 def make_html(summary: pd.DataFrame, *, synthetic: bool, start: str, end: str) -> str:
+    operations = int(summary["Operations"].sum())
+    delayed = int(summary["DelayedOperations"].sum())
+    minutes = int(summary["DelayMinutes"].sum())
+    rate = f"{100 * delayed / operations:.2f}%" if operations else "Not available"
+    totals = f'''<section aria-labelledby="totals-title"><h2 id="totals-title">Selected records: overall totals</h2><dl>
+<dt>Operations</dt><dd id="total-operations">{operations:,}</dd>
+<dt>Delayed operations</dt><dd id="total-delayed">{delayed:,}</dd>
+<dt>Delay minutes</dt><dd id="total-minutes">{minutes:,}</dd>
+<dt>Overall delayed operations</dt><dd id="overall-delay-rate">{rate}</dd>
+</dl><p>The overall rate uses total delayed operations divided by total operations, not an average of machine rates.</p></section>'''
     rows = "\n".join(
         "<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>"
         for row in summary[["Machine", "Operations", "DelayedOperations", "DelayMinutes", "DelayIncidencePct", "DelayMinutesPerOperation", "RecordedDays", "UnrecordedDays"]].itertuples(index=False, name=None)
@@ -189,7 +199,7 @@ def make_html(summary: pd.DataFrame, *, synthetic: bool, start: str, end: str) -
     source = "SYNTHETIC DEMONSTRATION DATA — NOT REAL BUSINESS PERFORMANCE" if synthetic else "USER-SUPPLIED LOCAL DATA — VERIFY BEFORE SHARING"
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Operations Efficiency Report</title><style>
 body{{font:16px system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem;color:#172334;background:#f8fafc}}header{{background:#172334;color:white;padding:1.5rem;border-radius:12px}}.note{{font-weight:700;color:#8b3d0a;background:#fff3db;padding:1rem;border-radius:8px;margin:1rem 0}}table{{border-collapse:collapse;width:100%;background:white}}th,td{{padding:.7rem;text-align:left;border-bottom:1px solid #dbe2e8}}th{{background:#e8eef5}}.scroll{{overflow-x:auto}}img{{max-width:100%;height:auto;background:white;border-radius:8px;margin:1rem 0}}footer{{margin:2rem 0;color:#475569}}@media print{{body{{background:white}}}}
-</style></head><body><header><h1>Operations Efficiency Report</h1><p>{escape(start)} through {escape(end)} · Inclusive</p></header><p class="note">{escape(source)}</p><h2>Machine KPIs</h2><div class="scroll"><table><thead><tr><th>Machine</th><th>Operations</th><th>Delayed operations</th><th>Delay minutes</th><th>Delayed (%)</th><th>Minutes / operation</th><th>Recorded days</th><th>Unrecorded days</th></tr></thead><tbody>{rows}</tbody></table></div><h2>Delay incidence</h2><img src="delay_incidence.png" alt="Bar chart of percent of operations delayed by machine"><h2>Delay duration</h2><img src="delay_minutes_per_operation.png" alt="Bar chart of delay minutes per operation by machine"><footer>Coverage counts calendar days between the first and last selected records. Unrecorded days are not proof of downtime; weekends and non-operating days may have no records. Missing days are not filled with zeroes.<br>Delayed (%) = 100 × delayed operations / total operations. Minutes / operation = total delay minutes / total operations. These are different KPIs; neither is a causal explanation.</footer></body></html>"""
+</style></head><body><header><h1>Operations Efficiency Report</h1><p>{escape(start)} through {escape(end)} · Inclusive</p></header><p class="note">{escape(source)}</p>{totals}<h2>Machine KPIs</h2><div class="scroll"><table><thead><tr><th>Machine</th><th>Operations</th><th>Delayed operations</th><th>Delay minutes</th><th>Delayed (%)</th><th>Minutes / operation</th><th>Recorded days</th><th>Unrecorded days</th></tr></thead><tbody>{rows}</tbody></table></div><h2>Delay incidence</h2><img src="delay_incidence.png" alt="Bar chart of percent of operations delayed by machine"><h2>Delay duration</h2><img src="delay_minutes_per_operation.png" alt="Bar chart of delay minutes per operation by machine"><footer>Coverage counts calendar days between the first and last selected records. Unrecorded days are not proof of downtime; weekends and non-operating days may have no records. Missing days are not filled with zeroes.<br>Delayed (%) = 100 × delayed operations / total operations. Minutes / operation = total delay minutes / total operations. These are different KPIs; neither is a causal explanation.</footer></body></html>"""
 
 
 def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, days: int = 90, start: str | None = None, end: str | None = None, machine: str | None = None) -> dict[str, Path]:

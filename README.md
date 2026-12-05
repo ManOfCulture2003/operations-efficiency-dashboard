@@ -88,3 +88,5 @@ Calling validate_data directly with a DataFrame now rejects duplicate column nam
 Direct DataFrame input rejects complex values in all three count columns, including complex values with a zero imaginary part. Counts must be real whole numbers. Tests verify a clear error and that rejected input remains unchanged.
 
 Use `--machine Machine_A` to report on one exact, case-sensitive machine identifier. It works with `--start` and `--end`, and applies to records, both KPI exports, charts, HTML, and coverage. Omit it to include all machines. Invalid or unmatched filters stop before output files are changed. Example: `python operations_efficiency_dashboard.py --input data.csv --machine Machine_A --start 2026-01-01 --output-dir reports-machine-a`.
+
+The HTML report includes overall operations, delayed operations, delay minutes, and a weighted delay rate for the selected records. Totals respect date and machine filters. The rate is computed from summed counts, never by averaging machine percentages. For example, 10 delays among 100 operations plus 0 among 900 gives an overall 1%, not 5%.
