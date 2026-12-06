@@ -181,6 +181,19 @@ def save_chart(summary: pd.DataFrame, path: Path, metric: str, label: str) -> No
             plt.close(fig)
 
 
+def save_text_output(path: Path, writer) -> None:
+    """Replace one CSV or HTML file only after its writer succeeds."""
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, prefix=".report-", suffix=path.suffix, delete=False) as handle:
+            temporary = Path(handle.name)
+        writer(temporary)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def make_html(summary: pd.DataFrame, *, synthetic: bool, start: str, end: str) -> str:
     operations = int(summary["Operations"].sum())
     delayed = int(summary["DelayedOperations"].sum())
@@ -229,12 +242,12 @@ def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, da
                for path in paths.values()):
             raise ValueError("Report would overwrite the input file; choose a different output directory")
     output_dir.mkdir(parents=True, exist_ok=True)
-    frame.assign(Date=frame["Date"].dt.strftime("%Y-%m-%d")).to_csv(paths["records.csv"], index=False)
-    by_machine.to_csv(paths["machine_kpis.csv"], index=False)
-    by_day.assign(Date=by_day["Date"].dt.strftime("%Y-%m-%d")).to_csv(paths["daily_kpis.csv"], index=False)
+    save_text_output(paths["records.csv"], lambda path: frame.assign(Date=frame["Date"].dt.strftime("%Y-%m-%d")).to_csv(path, index=False))
+    save_text_output(paths["machine_kpis.csv"], lambda path: by_machine.to_csv(path, index=False))
+    save_text_output(paths["daily_kpis.csv"], lambda path: by_day.assign(Date=by_day["Date"].dt.strftime("%Y-%m-%d")).to_csv(path, index=False))
     save_chart(by_machine, paths["delay_incidence.png"], "DelayIncidencePct", "Delayed operations (%)")
     save_chart(by_machine, paths["delay_minutes_per_operation.png"], "DelayMinutesPerOperation", "Delay minutes per operation")
-    paths["report.html"].write_text(make_html(by_machine, synthetic=synthetic, start=frame["Date"].min().strftime("%Y-%m-%d"), end=frame["Date"].max().strftime("%Y-%m-%d")), encoding="utf-8")
+    save_text_output(paths["report.html"], lambda path: path.write_text(make_html(by_machine, synthetic=synthetic, start=frame["Date"].min().strftime("%Y-%m-%d"), end=frame["Date"].max().strftime("%Y-%m-%d")), encoding="utf-8"))
     return paths
 
 
