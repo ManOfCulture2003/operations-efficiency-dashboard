@@ -92,3 +92,5 @@ Use `--machine Machine_A` to report on one exact, case-sensitive machine identif
 The HTML report includes overall operations, delayed operations, delay minutes, and a weighted delay rate for the selected records. Totals respect date and machine filters. The rate is computed from summed counts, never by averaging machine percentages. For example, 10 delays among 100 operations plus 0 among 900 gives an overall 1%, not 5%.
 
 CSV and HTML outputs are written to temporary files beside their destination and replaced only after the writer succeeds. Partial-write failures preserve the previous target and clean up the temporary file. This protects each file separately; a whole report refresh is not a transaction, so files completed earlier can already contain new data.
+
+The export recovery tests also simulate a locked destination at the final replacement step for all three CSV files and the HTML report. They verify the previous target survives, temporary files are removed, and a subsequent report run succeeds after the lock is released.
