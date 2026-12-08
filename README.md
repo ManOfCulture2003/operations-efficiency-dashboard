@@ -53,7 +53,9 @@ Required columns (one record per date and machine):
 | Delay minutes per operation | `sum(DelayMinutes) / sum(Operations)` | Average delay burden per operation, including non-delayed operations |
 | Minutes per delayed operation | `sum(DelayMinutes) / sum(DelayedOperations)` | Delay duration among delayed operations; blank if none were delayed |
 
-The offline HTML report now displays overall KPIs across all selected machines. `MinutesPerDelayedOperation` is blank in the overall CSV (and shown as N/A in HTML) when no delays occurred, rather than implying a measured zero-minute delay.\n\nAll summaries use **total numerators and denominators**, not the unweighted average of daily ratios. Delays are synthetic in demo mode; no causal inference, productivity improvements, or accuracy claims are made.
+The offline HTML report now displays overall KPIs across all selected machines. `MinutesPerDelayedOperation` is blank in the overall CSV (and shown as N/A in HTML) when no delays occurred, rather than implying a measured zero-minute delay.
+
+All summaries use **total numerators and denominators**, not the unweighted average of daily ratios. Delays are synthetic in demo mode; no causal inference, productivity improvements, or accuracy claims are made.
 
 ## Output files
 
