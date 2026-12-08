@@ -94,3 +94,5 @@ The HTML report includes overall operations, delayed operations, delay minutes, 
 CSV and HTML outputs are written to temporary files beside their destination and replaced only after the writer succeeds. Partial-write failures preserve the previous target and clean up the temporary file. This protects each file separately; a whole report refresh is not a transaction, so files completed earlier can already contain new data.
 
 The export recovery tests also simulate a locked destination at the final replacement step for all three CSV files and the HTML report. They verify the previous target survives, temporary files are removed, and a subsequent report run succeeds after the lock is released.
+
+Direct DataFrame imports reject date/time and duration values in count columns before numeric conversion. This prevents pandas from treating duration nanoseconds as operation counts. Tests cover all three count columns and confirm rejected input stays unchanged.

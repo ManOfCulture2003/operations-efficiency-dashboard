@@ -6,7 +6,7 @@ import csv
 import os
 from tempfile import NamedTemporaryFile
 from io import StringIO
-from datetime import date
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 import re
@@ -93,6 +93,8 @@ def validate_data(frame: pd.DataFrame) -> pd.DataFrame:
     except (TypeError, ValueError) as exc:
         raise ValueError("Dates must be valid YYYY-MM-DD calendar dates") from exc
     for name in NUMERIC:
+        if result[name].map(lambda value: isinstance(value, (date, timedelta, np.datetime64, np.timedelta64))).any():
+            raise ValueError(f"{name} must contain whole-number counts, not date/time values")
         if result[name].map(lambda value: isinstance(value, (complex, np.complexfloating))).any():
             raise ValueError(f"{name} must contain real whole numbers, not complex values")
         if result[name].map(lambda value: isinstance(value, (bool, np.bool_))).any():
