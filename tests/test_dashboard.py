@@ -5,7 +5,7 @@ import sys
 import pandas as pd
 import pytest
 
-from operations_efficiency_dashboard import build_report, filter_dates, generate_data, summarize, validate_data
+from operations_efficiency_dashboard import build_report, filter_dates, generate_data, overall_kpis, summarize, validate_data
 
 
 def fixture_rows():
@@ -76,7 +76,7 @@ def test_date_filter_inclusive_and_empty_rejected():
 
 def test_local_report_contains_expected_files_and_truthful_label(tmp_path):
     paths = build_report(input_path=None, output_dir=tmp_path, days=2)
-    assert len(paths) == 6
+    assert len(paths) == 7
     assert all(path.exists() and path.stat().st_size > 100 for path in paths.values())
     html = paths["report.html"].read_text()
     assert "SYNTHETIC DEMONSTRATION DATA" in html
@@ -99,7 +99,7 @@ def test_cli_smoke(tmp_path):
     assert (tmp_path / "report.html").exists()
 
 
-@pytest.mark.parametrize("name", ["records.csv", "machine_kpis.csv", "daily_kpis.csv"])
+@pytest.mark.parametrize("name", ["records.csv", "machine_kpis.csv", "daily_kpis.csv", "overall_kpis.csv"])
 def test_report_cannot_overwrite_source_csv(tmp_path, name):
     source = tmp_path / name
     fixture_rows().to_csv(source, index=False)
@@ -108,3 +108,33 @@ def test_report_cannot_overwrite_source_csv(tmp_path, name):
         build_report(input_path=source, output_dir=tmp_path, start="2026-01-02")
     assert source.read_bytes() == original
     assert sorted(path.name for path in tmp_path.iterdir()) == [name]
+
+
+def test_overall_kpis_are_weighted_across_all_machines():
+    metrics = overall_kpis(validate_data(fixture_rows()))
+    assert metrics["Operations"] == 500
+    assert metrics["DelayedOperations"] == 30
+    assert metrics["DelayMinutes"] == 150
+    assert metrics["DelayIncidencePct"] == 6.0
+    assert metrics["DelayMinutesPerOperation"] == 0.3
+    assert metrics["MinutesPerDelayedOperation"] == 5.0
+
+
+def test_overall_zero_delays_are_not_misrepresented():
+    metrics = overall_kpis(validate_data(fixture_rows().iloc[[1]]))
+    assert metrics["DelayIncidencePct"] == 0
+    assert metrics["MinutesPerDelayedOperation"] is None
+
+
+def test_report_overall_csv_matches_filtered_rows_and_html(tmp_path):
+    source = tmp_path / "input.csv"
+    fixture_rows().to_csv(source, index=False)
+    paths = build_report(input_path=source, output_dir=tmp_path / "out", start="2026-01-02")
+    overall = pd.read_csv(paths["overall_kpis.csv"]).iloc[0]
+    assert overall["Operations"] == 300
+    assert overall["DelayedOperations"] == 0
+    assert overall["DelayIncidencePct"] == 0
+    assert pd.isna(overall["MinutesPerDelayedOperation"])
+    html = paths["report.html"].read_text(encoding="utf-8")
+    assert "Overall KPIs" in html
+    assert "N/A (no delayed operations)" in html
