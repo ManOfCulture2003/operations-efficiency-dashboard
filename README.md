@@ -89,13 +89,13 @@ Calling validate_data directly with a DataFrame now rejects duplicate column nam
 
 Direct DataFrame input rejects complex values in all three count columns, including complex values with a zero imaginary part. Counts must be real whole numbers. Tests verify a clear error and that rejected input remains unchanged.
 
-Use `--machine Machine_A` to report on one exact, case-sensitive machine identifier. It works with `--start` and `--end`, and applies to records, both KPI exports, charts, HTML, and coverage. Omit it to include all machines. Invalid or unmatched filters stop before output files are changed. Example: `python operations_efficiency_dashboard.py --input data.csv --machine Machine_A --start 2026-01-01 --output-dir reports-machine-a`.
+Use `--machine Machine_A` to report on one exact, case-sensitive machine identifier. It works with `--start` and `--end`, and applies to records, all KPI exports, charts, HTML, and coverage. Omit it to include all machines. Invalid or unmatched filters stop before output files are changed. Example: `python operations_efficiency_dashboard.py --input data.csv --machine Machine_A --start 2026-01-01 --output-dir reports-machine-a`.
 
 The HTML report includes overall operations, delayed operations, delay minutes, and a weighted delay rate for the selected records. Totals respect date and machine filters. The rate is computed from summed counts, never by averaging machine percentages. For example, 10 delays among 100 operations plus 0 among 900 gives an overall 1%, not 5%.
 
 CSV and HTML outputs are written to temporary files beside their destination and replaced only after the writer succeeds. Partial-write failures preserve the previous target and clean up the temporary file. This protects each file separately; a whole report refresh is not a transaction, so files completed earlier can already contain new data.
 
-The export recovery tests also simulate a locked destination at the final replacement step for all three CSV files and the HTML report. They verify the previous target survives, temporary files are removed, and a subsequent report run succeeds after the lock is released.
+The export recovery tests also simulate a locked destination at the final replacement step for all four CSV files and the HTML report. They verify the previous target survives, temporary files are removed, and a subsequent report run succeeds after the lock is released.
 
 Direct DataFrame imports reject date/time and duration values in count columns before numeric conversion. This prevents pandas from treating duration nanoseconds as operation counts. Tests cover all three count columns and confirm rejected input stays unchanged.
 
