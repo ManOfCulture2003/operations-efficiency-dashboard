@@ -5,7 +5,7 @@ import pytest
 import operations_efficiency_dashboard as app
 
 
-@pytest.mark.parametrize('target', ['records.csv', 'machine_kpis.csv', 'daily_kpis.csv', 'report.html'])
+@pytest.mark.parametrize('target', ['records.csv', 'machine_kpis.csv', 'daily_kpis.csv', 'overall_kpis.csv', 'report.html'])
 def test_partial_text_write_preserves_previous_target(tmp_path, target):
     out = tmp_path / 'out'
     out.mkdir()
@@ -17,7 +17,7 @@ def test_partial_text_write_preserves_previous_target(tmp_path, target):
     def fail_csv(frame, path, *args, **kwargs):
         nonlocal calls
         calls += 1
-        if target.endswith('.csv') and calls == ['records.csv','machine_kpis.csv','daily_kpis.csv'].index(target)+1:
+        if target.endswith('.csv') and calls == ['records.csv','machine_kpis.csv','daily_kpis.csv','overall_kpis.csv'].index(target)+1:
             Path(path).write_bytes(b'partial')
             raise OSError('interrupted export')
         return csv_write(frame, path, *args, **kwargs)

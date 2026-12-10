@@ -8,7 +8,7 @@ A **free, local-first operations analytics report** that converts daily machine 
 - Validates dates, numeric values, machine identifiers, uniqueness and internal consistency before calculating anything.
 - Computes machine and daily summaries using **weighted rates**, avoiding the mistake of averaging percentages with different denominators.
 - Distinguishes **delay incidence** (% of operations delayed) from **delay duration** (minutes per operation). These are not interchangeable.
-- Filters an inclusive date range and saves an offline `report.html`, three CSVs and two PNG charts.
+- Filters an inclusive date range and saves an offline `report.html`, four CSVs and two PNG charts.
 - Uses local files only; it does not upload your data or require an account.
 
 ## Quick start
@@ -54,11 +54,13 @@ Required columns (one record per date and machine):
 | Delay minutes per operation | `sum(DelayMinutes) / sum(Operations)` | Average delay burden per operation, including non-delayed operations |
 | Minutes per delayed operation | `sum(DelayMinutes) / sum(DelayedOperations)` | Delay duration among delayed operations; blank if none were delayed |
 
+The offline HTML report now displays overall KPIs across all selected machines. `MinutesPerDelayedOperation` is blank in the overall CSV (and shown as N/A in HTML) when no delays occurred, rather than implying a measured zero-minute delay.
+
 All summaries use **total numerators and denominators**, not the unweighted average of daily ratios. Delays are synthetic in demo mode; no causal inference, productivity improvements, or accuracy claims are made.
 
 ## Output files
 
-`reports/report.html` (offline dashboard), `records.csv` (validated selected rows), `machine_kpis.csv`, `daily_kpis.csv`, `delay_incidence.png`, `delay_minutes_per_operation.png`. Legacy `operations_delay_rate.png` in the repository predates this update and should not be treated as the new report output.
+`reports/report.html` (offline dashboard), `records.csv` (validated selected rows), `machine_kpis.csv`, `daily_kpis.csv`, `overall_kpis.csv` (weighted totals across all selected machines), `delay_incidence.png`, `delay_minutes_per_operation.png`. Legacy `operations_delay_rate.png` in the repository predates this update and should not be treated as the new report output.
 
 ## Test
 
@@ -96,3 +98,5 @@ CSV and HTML outputs are written to temporary files beside their destination and
 The export recovery tests also simulate a locked destination at the final replacement step for all three CSV files and the HTML report. They verify the previous target survives, temporary files are removed, and a subsequent report run succeeds after the lock is released.
 
 Direct DataFrame imports reject date/time and duration values in count columns before numeric conversion. This prevents pandas from treating duration nanoseconds as operation counts. Tests cover all three count columns and confirm rejected input stays unchanged.
+
+The overall KPI CSV and HTML table use the same date- and machine-filtered records. The overall CSV also uses temporary-file replacement, with tests for interrupted writes, locked destinations and successful retries. Coverage columns and input validation remain in place. HTML reconciliation tests select the machine table explicitly so the overall table cannot be mistaken for machine rows.

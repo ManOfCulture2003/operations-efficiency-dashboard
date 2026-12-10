@@ -7,12 +7,17 @@ class TableRows(HTMLParser):
     def __init__(self):
         super().__init__()
         self.rows, self.row, self.cell = [], [], None
+        self.in_machine_table = False
     def handle_starttag(self, tag, attrs):
+        if tag == 'table': self.in_machine_table = dict(attrs).get('id') == 'machine-kpis'
+        if not self.in_machine_table: return
         if tag == 'tr': self.row = []
         if tag == 'td': self.cell = ''
     def handle_data(self, data):
         if self.cell is not None: self.cell += data
     def handle_endtag(self, tag):
+        if tag == 'table': self.in_machine_table = False
+        if not self.in_machine_table: return
         if tag == 'td':
             self.row.append(self.cell)
             self.cell = None
