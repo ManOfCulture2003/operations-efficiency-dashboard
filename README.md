@@ -44,6 +44,7 @@ Required columns (one record per date and machine):
 - `DelayedOperations`: whole number between 0 and `Operations`.
 - `DelayMinutes`: nonnegative whole minutes; must be zero if `DelayedOperations` is zero.
 - Limits: 100,000 records and 20 MiB per input CSV. Oversized files are rejected before parsing; no report is written. CSV contents are processed locally and not sent anywhere.
+- Supply plain UTF-8 CSV (with or without a BOM), not compressed files. Header validation and parsing use the same bounded snapshot. Duplicate headers, malformed quoting, and rows with extra or missing cells are rejected. Blank lines and properly quoted commas are supported. Machine names such as `NA` and `NULL` stay literal names; empty required values still fail validation. The CSV parser also enforces its field-size safety limit.
 
 ### KPI definitions
 
@@ -81,3 +82,23 @@ GitHub Actions runs tests and generates a smoke-test report on Ubuntu and Window
 ## License
 
 MIT. The original repository README stated an MIT license, but the repository has no `LICENSE` file yet; verify license ownership before distributing third-party contributions.
+
+The report checks now exercise sparse CSV input, calendar coverage, and chart replacement together. Coverage describes the days between the first and last selected records, not scheduled operating days. Each chart is replaced only after rendering succeeds. A failed report refresh can still leave some CSV files updated; the whole report folder is not a single transaction.
+
+Calling validate_data directly with a DataFrame now rejects duplicate column names before processing values, matching the CSV import checks. Tests cover each required column and verify that rejected input is not modified.
+
+Direct DataFrame input rejects complex values in all three count columns, including complex values with a zero imaginary part. Counts must be real whole numbers. Tests verify a clear error and that rejected input remains unchanged.
+
+Use `--machine Machine_A` to report on one exact, case-sensitive machine identifier. It works with `--start` and `--end`, and applies to records, all KPI exports, charts, HTML, and coverage. Omit it to include all machines. Invalid or unmatched filters stop before output files are changed. Example: `python operations_efficiency_dashboard.py --input data.csv --machine Machine_A --start 2026-01-01 --output-dir reports-machine-a`.
+
+The HTML report includes overall operations, delayed operations, delay minutes, and a weighted delay rate for the selected records. Totals respect date and machine filters. The rate is computed from summed counts, never by averaging machine percentages. For example, 10 delays among 100 operations plus 0 among 900 gives an overall 1%, not 5%.
+
+CSV and HTML outputs are written to temporary files beside their destination and replaced only after the writer succeeds. Partial-write failures preserve the previous target and clean up the temporary file. This protects each file separately; a whole report refresh is not a transaction, so files completed earlier can already contain new data.
+
+The export recovery tests also simulate a locked destination at the final replacement step for all four CSV files and the HTML report. They verify the previous target survives, temporary files are removed, and a subsequent report run succeeds after the lock is released.
+
+Direct DataFrame imports reject date/time and duration values in count columns before numeric conversion. This prevents pandas from treating duration nanoseconds as operation counts. Tests cover all three count columns and confirm rejected input stays unchanged.
+
+The overall KPI CSV and HTML table use the same date- and machine-filtered records. The overall CSV also uses temporary-file replacement, with tests for interrupted writes, locked destinations and successful retries. Coverage columns and input validation remain in place. HTML reconciliation tests select the machine table explicitly so the overall table cannot be mistaken for machine rows.
+
+Each successful run now writes report_manifest.json last. It records the source type, synthetic generation settings, selected row count, filters and SHA-256 hashes of the seven other exports, without recording private source paths. Compare each exported file hash with the manifest to detect changed files or an incomplete refresh. A failed refresh can leave mixed old/new files; the previous manifest is retained until the new one is fully written. Hashes detect differences, not authenticity, and the folder is not a transaction. Tests cover filtered data, interrupted writes, locked-file retry and source-file protection.
