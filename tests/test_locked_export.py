@@ -3,7 +3,7 @@ import pytest
 import operations_efficiency_dashboard as app
 
 
-@pytest.mark.parametrize('name', ['records.csv', 'machine_kpis.csv', 'daily_kpis.csv', 'overall_kpis.csv', 'report.html'])
+@pytest.mark.parametrize('name', ['records.csv', 'machine_kpis.csv', 'daily_kpis.csv', 'overall_kpis.csv', 'report.html', 'report_manifest.json'])
 def test_locked_target_survives_and_retry_succeeds(tmp_path, name):
     target = tmp_path / name
     target.write_bytes(b'previous complete output')

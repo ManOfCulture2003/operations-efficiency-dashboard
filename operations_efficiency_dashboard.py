@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import os
 from tempfile import NamedTemporaryFile
 from io import StringIO
@@ -256,7 +258,7 @@ def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, da
     overall = overall_kpis(frame)
     paths = {name: output_dir / name for name in (
         "records.csv", "machine_kpis.csv", "daily_kpis.csv", "overall_kpis.csv", "delay_incidence.png",
-        "delay_minutes_per_operation.png", "report.html")}
+        "delay_minutes_per_operation.png", "report.html", "report_manifest.json")}
     if input_path is not None:
         source = input_path.resolve()
         if any(path.resolve() == source or (path.exists() and path.samefile(input_path))
@@ -270,6 +272,17 @@ def build_report(*, input_path: Path | None, output_dir: Path, seed: int = 0, da
     save_chart(by_machine, paths["delay_incidence.png"], "DelayIncidencePct", "Delayed operations (%)")
     save_chart(by_machine, paths["delay_minutes_per_operation.png"], "DelayMinutesPerOperation", "Delay minutes per operation")
     save_text_output(paths["report.html"], lambda path: path.write_text(make_html(by_machine, overall=overall, synthetic=synthetic, start=frame["Date"].min().strftime("%Y-%m-%d"), end=frame["Date"].max().strftime("%Y-%m-%d")), encoding="utf-8"))
+    manifest = {
+        'data_source': 'synthetic' if synthetic else 'user-supplied CSV',
+        'synthetic_seed': seed if synthetic else None,
+        'synthetic_days': days if synthetic else None,
+        'filters': {'start': start, 'end': end, 'machine': machine},
+        'selected_rows': len(frame),
+        'sha256': {name: hashlib.sha256(path.read_bytes()).hexdigest()
+                   for name, path in paths.items() if name != 'report_manifest.json'},
+    }
+    # Publish last so a failed refresh cannot claim a complete new set of files.
+    save_text_output(paths['report_manifest.json'], lambda path: path.write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8'))
     return paths
 
 

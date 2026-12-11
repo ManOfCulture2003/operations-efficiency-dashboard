@@ -97,7 +97,7 @@ def test_date_filter_inclusive_and_empty_rejected():
 
 def test_local_report_contains_expected_files_and_truthful_label(tmp_path):
     paths = build_report(input_path=None, output_dir=tmp_path, days=2)
-    assert len(paths) == 7
+    assert len(paths) == 8
     assert all(path.exists() and path.stat().st_size > 100 for path in paths.values())
     html = paths["report.html"].read_text()
     assert "SYNTHETIC DEMONSTRATION DATA" in html
